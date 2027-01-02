@@ -41,3 +41,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify published English referral links
+        run: |
+          set -e
+          for state in new-york california new-jersey pennsylvania massachusetts washington texas florida; do
+            slug="$state"
+            if [ "$state" = new-york ]; then slug=ny; fi
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL --max-time 20 "https://mockdmvtest.com/$state/" -o /tmp/mock-published.html &&
+                 grep -Fq "https://dmv.openaa.com/en/$slug/mock-test/" /tmp/mock-published.html &&
+                 grep -Fq "https://dmv.openaa.com/en/$slug/questions/" /tmp/mock-published.html; then
+                echo "PASS $state"; break
+              fi
+              if [ "$attempt" = 5 ]; then exit 1; fi
+              sleep 8
+            done
+          done
